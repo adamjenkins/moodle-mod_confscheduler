@@ -302,7 +302,7 @@ const renderBlock = (state, columnsWrap, slot, slots) => {
             favIcon.className = 'mod_confscheduler-block-fav mod_confscheduler-block-fav-readonly';
             favIcon.innerHTML = '&#9733;';
             const favIconLabel = document.createElement('span');
-            favIconLabel.className = 'sr-only';
+            favIconLabel.className = 'visually-hidden';
             favIconLabel.textContent = state.strings.favourite;
             favIcon.appendChild(favIconLabel);
             block.appendChild(favIcon);
@@ -394,7 +394,7 @@ const renderContainerChild = (state, holder, slot) => {
         favIcon.className = 'mod_confscheduler-block-fav mod_confscheduler-block-fav-readonly';
         favIcon.innerHTML = '&#9733;';
         const favIconLabel = document.createElement('span');
-        favIconLabel.className = 'sr-only';
+        favIconLabel.className = 'visually-hidden';
         favIconLabel.textContent = state.strings.favourite;
         favIcon.appendChild(favIconLabel);
         child.appendChild(favIcon);

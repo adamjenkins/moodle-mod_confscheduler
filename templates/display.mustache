@@ -45,19 +45,19 @@
      data-confschedulerid="{{confschedulerid}}">
     <div class="mod_confscheduler-toolbar mod_confscheduler-print-toolbar d-flex flex-wrap justify-content-between align-items-center mb-2">
         <div class="mod_confscheduler-toolbar-left d-flex flex-wrap align-items-center">
-            <label class="mr-2 mb-0" for="mod_confscheduler-day-select">{{#str}} day, mod_confscheduler {{/str}}</label>
-            <select id="mod_confscheduler-day-select" class="mod_confscheduler-day-select form-control form-control-sm mr-3" hidden></select>
+            <label class="me-2 mb-0" for="mod_confscheduler-day-select">{{#str}} day, mod_confscheduler {{/str}}</label>
+            <select id="mod_confscheduler-day-select" class="mod_confscheduler-day-select form-select form-select-sm me-3" hidden></select>
             <button type="button" class="btn btn-outline-secondary btn-sm mod_confscheduler-mytimetable-toggle" aria-pressed="false">
                 {{#str}} mytimetable, mod_confscheduler {{/str}}
             </button>
-            <a href="{{exporturl}}" class="btn btn-outline-secondary btn-sm ml-2">
+            <a href="{{exporturl}}" class="btn btn-outline-secondary btn-sm ms-2">
                 {{#str}} exportmytimetable, mod_confscheduler {{/str}}
             </a>
         </div>
         <div class="mod_confscheduler-print-controls d-flex flex-wrap align-items-center">
-            <fieldset class="mod_confscheduler-colourmode mr-3 mb-0">
-                <legend class="sr-only">{{#str}} colourmode, mod_confscheduler {{/str}}</legend>
-                <label class="mr-2">
+            <fieldset class="mod_confscheduler-colourmode me-3 mb-0">
+                <legend class="visually-hidden">{{#str}} colourmode, mod_confscheduler {{/str}}</legend>
+                <label class="me-2">
                     <input type="radio" name="mod_confscheduler_colourmode" value="colour" checked>
                     {{#str}} colour, mod_confscheduler {{/str}}
                 </label>

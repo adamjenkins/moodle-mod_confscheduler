@@ -72,50 +72,50 @@
 }}
 <form class="mod_confscheduler-spanblock-form">
     <input type="hidden" name="slotid" value="{{slotid}}">
-    <div class="form-group">
+    <div class="mb-3">
         <label for="mod_confscheduler-spanblock-label">{{#str}} spanblocklabel, mod_confscheduler {{/str}}</label>
         <input type="text" class="form-control" id="mod_confscheduler-spanblock-label" name="label" required maxlength="255" value="{{label}}">
     </div>
     {{! Bootstrap 5's `.row`/`.col-*`, not the Bootstrap 4-only `.form-row`/`.no-gutters` -- see autoscheduler_form.mustache's docblock. }}
     <div class="row">
-        <div class="form-group col">
+        <div class="mb-3 col">
             <label for="mod_confscheduler-spanblock-startroom">{{#str}} spanblockstartroom, mod_confscheduler {{/str}}</label>
-            <select class="form-control" id="mod_confscheduler-spanblock-startroom" name="startroom">
+            <select class="form-select" id="mod_confscheduler-spanblock-startroom" name="startroom">
                 {{#rooms}}
                 <option value="{{id}}" {{#startselected}}selected{{/startselected}}>{{name}}</option>
                 {{/rooms}}
             </select>
         </div>
-        <div class="form-group col">
+        <div class="mb-3 col">
             <label for="mod_confscheduler-spanblock-endroom">{{#str}} spanblockendroom, mod_confscheduler {{/str}}</label>
-            <select class="form-control" id="mod_confscheduler-spanblock-endroom" name="endroom">
+            <select class="form-select" id="mod_confscheduler-spanblock-endroom" name="endroom">
                 {{#rooms}}
                 <option value="{{id}}" {{#endselected}}selected{{/endselected}}>{{name}}</option>
                 {{/rooms}}
             </select>
         </div>
     </div>
-    <div class="form-group">
+    <div class="mb-3">
         <label>{{#str}} spanblockday, mod_confscheduler {{/str}}</label>
         <div class="form-control-plaintext" data-region="spanblock-daylabel">{{daylabel}}</div>
     </div>
     <div class="row">
-        <div class="form-group col-6">
+        <div class="mb-3 col-6">
             <label>{{#str}} spanblockstart, mod_confscheduler {{/str}}</label>
             <div class="row g-2">
-                <div class="col-6"><select class="form-control" name="starttime_hour" title="{{#str}} hour, mod_confscheduler {{/str}}">{{#hours}}<option value="{{.}}">{{.}}</option>{{/hours}}</select></div>
-                <div class="col-6"><select class="form-control" name="starttime_minute" title="{{#str}} minute, mod_confscheduler {{/str}}">{{#minutes}}<option value="{{.}}">{{.}}</option>{{/minutes}}</select></div>
+                <div class="col-6"><select class="form-select" name="starttime_hour" title="{{#str}} hour, mod_confscheduler {{/str}}">{{#hours}}<option value="{{.}}">{{.}}</option>{{/hours}}</select></div>
+                <div class="col-6"><select class="form-select" name="starttime_minute" title="{{#str}} minute, mod_confscheduler {{/str}}">{{#minutes}}<option value="{{.}}">{{.}}</option>{{/minutes}}</select></div>
             </div>
         </div>
-        <div class="form-group col-6">
+        <div class="mb-3 col-6">
             <label>{{#str}} spanblockend, mod_confscheduler {{/str}}</label>
             <div class="row g-2">
-                <div class="col-6"><select class="form-control" name="endtime_hour" title="{{#str}} hour, mod_confscheduler {{/str}}">{{#hours}}<option value="{{.}}">{{.}}</option>{{/hours}}</select></div>
-                <div class="col-6"><select class="form-control" name="endtime_minute" title="{{#str}} minute, mod_confscheduler {{/str}}">{{#minutes}}<option value="{{.}}">{{.}}</option>{{/minutes}}</select></div>
+                <div class="col-6"><select class="form-select" name="endtime_hour" title="{{#str}} hour, mod_confscheduler {{/str}}">{{#hours}}<option value="{{.}}">{{.}}</option>{{/hours}}</select></div>
+                <div class="col-6"><select class="form-select" name="endtime_minute" title="{{#str}} minute, mod_confscheduler {{/str}}">{{#minutes}}<option value="{{.}}">{{.}}</option>{{/minutes}}</select></div>
             </div>
         </div>
     </div>
-    <div class="form-group">
+    <div class="mb-3">
         <label for="mod_confscheduler-spanblock-colour">{{#str}} spanblockcolour, mod_confscheduler {{/str}}</label>
         <input type="color" class="form-control form-control-color" id="mod_confscheduler-spanblock-colour" name="colour" value="{{#colour}}{{colour}}{{/colour}}{{^colour}}#3366cc{{/colour}}">
         <div class="form-check mt-1">
@@ -123,25 +123,25 @@
             <label class="form-check-label" for="mod_confscheduler-spanblock-nocolour">{{#str}} nocolour, mod_confscheduler {{/str}}</label>
         </div>
     </div>
-    <div class="form-group form-check">
+    <div class="mb-3 form-check">
         <input type="checkbox" class="form-check-input" id="mod_confscheduler-spanblock-iscontainer" name="iscontainer" {{#iscontainer}}checked{{/iscontainer}}>
         <label class="form-check-label" for="mod_confscheduler-spanblock-iscontainer">{{#str}} iscontainer, mod_confscheduler {{/str}}</label>
     </div>
-    <div class="form-group">
+    <div class="mb-3">
         <label for="mod_confscheduler-spanblock-roomnameoverride">{{#str}} roomnameoverride, mod_confscheduler {{/str}}</label>
         <input type="text" class="form-control" id="mod_confscheduler-spanblock-roomnameoverride" name="roomnameoverride" maxlength="255" value="{{#roomnameoverride}}{{roomnameoverride}}{{/roomnameoverride}}">
     </div>
-    <div class="form-group">
+    <div class="mb-3">
         <label for="mod_confscheduler-spanblock-childtextalign">{{#str}} childtextalign, mod_confscheduler {{/str}}</label>
-        <select class="form-control" id="mod_confscheduler-spanblock-childtextalign" name="childtextalign">
+        <select class="form-select" id="mod_confscheduler-spanblock-childtextalign" name="childtextalign">
             <option value="left" {{#childtextalignleft}}selected{{/childtextalignleft}}>{{#str}} childtextalign:left, mod_confscheduler {{/str}}</option>
             <option value="center" {{#childtextaligncenter}}selected{{/childtextaligncenter}}>{{#str}} childtextalign:center, mod_confscheduler {{/str}}</option>
             <option value="right" {{#childtextalignright}}selected{{/childtextalignright}}>{{#str}} childtextalign:right, mod_confscheduler {{/str}}</option>
         </select>
     </div>
-    <div class="form-group">
+    <div class="mb-3">
         <label for="mod_confscheduler-spanblock-childtextvalign">{{#str}} childtextvalign, mod_confscheduler {{/str}}</label>
-        <select class="form-control" id="mod_confscheduler-spanblock-childtextvalign" name="childtextvalign">
+        <select class="form-select" id="mod_confscheduler-spanblock-childtextvalign" name="childtextvalign">
             <option value="top" {{#childtextvaligntop}}selected{{/childtextvaligntop}}>{{#str}} childtextvalign:top, mod_confscheduler {{/str}}</option>
             <option value="middle" {{#childtextvalignmiddle}}selected{{/childtextvalignmiddle}}>{{#str}} childtextvalign:middle, mod_confscheduler {{/str}}</option>
             <option value="bottom" {{#childtextvalignbottom}}selected{{/childtextvalignbottom}}>{{#str}} childtextvalign:bottom, mod_confscheduler {{/str}}</option>
