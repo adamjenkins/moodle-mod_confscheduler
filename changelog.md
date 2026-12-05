@@ -1,13 +1,27 @@
 # Changelog
 
-## [Unreleased]
+## [0.4.7] - 2026-12-06
 
 ### Changed
 - The course's list of schedules (`index.php`) and the pending-notifications list sort by any
   column: click a header for ascending, again for descending. The pending list sorts by title,
   time and room (start time), recipients and last change; its dismiss column does not sort.
-  Both tables are core `flexible_table`s, so each user's sort choice is kept. The schedule grid
-  is not a table and is unchanged.
+  Both tables are core `flexible_table`s; the sort choice is kept for the rest of the session.
+  The schedule grid is not a table and is unchanged.
+- The module is now named in sentence case: "Conference scheduler" (plural "Conference
+  schedulers"), as are the suite's other plugins in its strings, README, composer description
+  and camp listing ("Conference program"), on the owner's decision of 2026-12-06. This closes
+  preflight 6g/C12.
+- Templates, `view.php` and `amd/src/scheduler_display.js` use Bootstrap 5 classes instead of
+  the Bootstrap 4 ones kept by Moodle's compatibility layer: `ml-*`/`mr-*` became `ms-*`/`me-*`,
+  `sr-only` became `visually-hidden`, `form-group` became `mb-3`, and `<select>` elements use
+  `form-select`/`form-select-sm` instead of `form-control`. `amd/build` was rebuilt with the 5.2
+  toolchain.
+
+### Tests
+- PHPUnit tests for the row sorter (`tests/local/table_sorter_test.php`) and a Behat feature
+  that sorts the list of schedules by clicking its header (`tests/behat/sortable_tables.feature`).
+- Release preflight run again over the whole plugin (2026-12-06).
 
 ## [0.4.6] - 2026-12-05
 
