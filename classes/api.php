@@ -17,7 +17,7 @@
 namespace mod_confscheduler;
 
 /**
- * Public integration surface for the Conference Scheduler (room x time block
+ * Public integration surface for the Conference scheduler (room x time block
  * schedule) workflow.
  *
  * get_schedule_for_submission() is the contract \mod_confprogram\local\schedule_info

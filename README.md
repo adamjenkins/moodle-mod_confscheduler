@@ -1,6 +1,6 @@
 # mod_confscheduler
 
-**Conference Scheduler** — a Moodle activity that turns the accepted submissions from [mod_confprogram](https://github.com/adamjenkins/moodle-mod_confprogram) into a drag-and-drop time × room schedule, with autoscheduling and print/export support.
+**Conference scheduler** — a Moodle activity that turns the accepted submissions from [mod_confprogram](https://github.com/adamjenkins/moodle-mod_confprogram) into a drag-and-drop time × room schedule, with autoscheduling and print/export support.
 
 *Documentation: English (this file) · [日本語](README.ja.md)*
 
@@ -13,7 +13,7 @@ Part of the [Conference Tools](https://github.com/adamjenkins/moodle-conference-
 
 ## What it does
 
-A time × room grid that reads accepted talks from the linked Conference Program instance. Which mode you see follows Moodle's site-wide **Edit mode** switch (edit controls also require `mod/confscheduler:manageschedule`).
+A time × room grid that reads accepted talks from the linked Conference program instance. Which mode you see follows Moodle's site-wide **Edit mode** switch (edit controls also require `mod/confscheduler:manageschedule`).
 
 **Edit mode**
 
@@ -27,14 +27,14 @@ A time × room grid that reads accepted talks from the linked Conference Program
 
 **Display mode**
 
-- A read-only rendering of the same grid. Every block is fully clickable as a card (not just its title text) to open the talk's Conference Program page (as a link, or an in-place modal with JS); a favourite star or track pill on the same block stays independently clickable.
+- A read-only rendering of the same grid. Every block is fully clickable as a card (not just its title text) to open the talk's Conference program page (as a link, or an in-place modal with JS); a favourite star or track pill on the same block stays independently clickable.
 - A **my timetable** toggle highlights your favourited talks and dims the rest — a container session holding one of your starred presentations stays at full strength, with only its unstarred tiles dimmed. An **Export (.ics)** link downloads your favourites as an iCalendar file.
 - Printable in colour or black & white via a live toggle (CSS only; paper size/orientation left to the browser).
 - A day selector pages a multi-day schedule one day at a time.
 
 **Integration & data**
 
-- Implements `\mod_confscheduler\api::get_schedule_for_submission()`, the contract Conference Program reads for time/room, and writes favourites straight into Conference Program (favourite state is owned there, not duplicated here).
+- Implements `\mod_confscheduler\api::get_schedule_for_submission()`, the contract Conference program reads for time/room, and writes favourites straight into Conference program (favourite state is owned there, not duplicated here).
 - Conference start/end dates are set in the activity settings; placements outside that window are rejected server-side and greyed out in the grid.
 - **Backup/restore & course reset** — fully supported. Reset clears the schedule but keeps rooms as configuration.
 

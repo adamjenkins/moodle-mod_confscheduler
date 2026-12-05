@@ -27,7 +27,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->dirroot . '/course/moodleform_mod.php');
 
 /**
- * Settings form for the Conference Scheduler activity.
+ * Settings form for the Conference scheduler activity.
  *
  * Covers name/intro, the link to the mod_confprogram instance this scheduler
  * pulls accepted submissions from, and the conference start/end dates. The
