@@ -2054,4 +2054,74 @@ final class api_test extends advanced_testcase {
         $this->assertSame('center', $good->childtextalign);
         $this->assertSame('bottom', $good->childtextvalign);
     }
+
+    /**
+     * Room names, span-block labels and room-name overrides over the columns' 255
+     * characters are refused by the api with invalid_parameter_exception, the same as
+     * any other bad value, instead of failing in the database write; 255 characters,
+     * multi-byte ones included, still fit (2026-12-05 preflight, 1d: the limit was
+     * enforced only by the browser's maxlength).
+     */
+    public function test_text_fields_over_255_characters_are_rejected(): void {
+        $this->resetAfterTest();
+
+        $confschedulerid = $this->create_confscheduler();
+        $fits = str_repeat('あ', 255);
+        $toolong = str_repeat('a', 256);
+        $start = make_timestamp(2026, 7, 10, 9, 0);
+
+        $roomid = api::add_room($confschedulerid, $fits);
+        $slotid = api::add_slot($confschedulerid, [$roomid], $start, $start + HOURSECS, null, $fits, null, false, $fits);
+        $this->assertGreaterThan(0, $slotid);
+
+        $calls = [
+            'add_room'           => fn() => api::add_room($confschedulerid, $toolong),
+            'update_room'        => fn() => api::update_room($roomid, $toolong, null, null),
+            'add_slot label'     => fn() => api::add_slot(
+                $confschedulerid,
+                [$roomid],
+                $start + 2 * HOURSECS,
+                $start + 3 * HOURSECS,
+                null,
+                $toolong
+            ),
+            'add_slot override'  => fn() => api::add_slot(
+                $confschedulerid,
+                [$roomid],
+                $start + 4 * HOURSECS,
+                $start + 5 * HOURSECS,
+                null,
+                'Lunch',
+                null,
+                false,
+                $toolong
+            ),
+            'update_span_block'  => fn() => api::update_span_block(
+                $slotid,
+                $toolong,
+                null,
+                [$roomid],
+                $start,
+                $start + HOURSECS
+            ),
+            'update_span_block override' => fn() => api::update_span_block(
+                $slotid,
+                'Lunch',
+                null,
+                [$roomid],
+                $start,
+                $start + HOURSECS,
+                false,
+                $toolong
+            ),
+        ];
+        foreach ($calls as $name => $call) {
+            try {
+                $call();
+                $this->fail("$name accepted a 256-character value");
+            } catch (\invalid_parameter_exception $e) {
+                $this->assertStringContainsString('255', $e->getMessage(), $name);
+            }
+        }
+    }
 }

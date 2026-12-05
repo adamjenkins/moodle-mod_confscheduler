@@ -217,6 +217,9 @@ class get_grid_data extends external_api {
             ),
             'daybounds' => new external_multiple_structure(
                 new external_single_structure([
+                    // PARAM_RAW_TRIMMED on output: every writer checks the Y-m-d key
+                    // (api::set_day_bounds(), api::clean_restored_daybound()), and a stricter
+                    // return type would make the whole grid fail on any older stored row.
                     'day'      => new external_value(PARAM_RAW_TRIMMED, 'The conference day this override applies to (Y-m-d)'),
                     'daystart' => new external_value(PARAM_INT, 'Override start for this day, minutes since midnight'),
                     'dayend'   => new external_value(PARAM_INT, 'Override end for this day, minutes since midnight'),

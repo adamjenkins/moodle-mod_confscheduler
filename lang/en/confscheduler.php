@@ -115,6 +115,7 @@ $string['error:notaspanblock'] = 'This operation only applies to a column-spanni
 $string['error:outsideconferencedates'] = 'This placement falls outside the conference start/end dates.';
 $string['error:roomhasslots'] = 'This room still has scheduled blocks in it. Unschedule them first.';
 $string['error:roomnamerequired'] = 'Enter a room name.';
+$string['error:texttoolong'] = 'This text is too long. Use {$a} characters or fewer.';
 $string['error:timeoverlap'] = 'This placement overlaps another block already scheduled in the same room.';
 $string['exportmytimetable'] = 'Export my timetable (.ics)';
 $string['favourite'] = 'Add to my timetable';

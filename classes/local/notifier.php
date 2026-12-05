@@ -140,8 +140,6 @@ class notifier {
             'submissiontitle' => format_string($submission->title, true, ['escape' => false]),
             'coursename'      => format_string($course->fullname, true, ['escape' => false]),
             'roomnames'       => implode(', ', $roomnames),
-            'starttime'       => userdate((int) $slot->starttime),
-            'endtime'         => userdate((int) $slot->endtime),
         ];
 
         foreach (submissions_api::get_speakers((int) $slot->submissionid) as $speaker) {
@@ -153,8 +151,13 @@ class notifier {
                 continue;
             }
 
+            // Times in the speaker's own timezone, not that of the organiser who pressed
+            // "Send notifications" (a bare userdate() uses $USER's; 2026-12-05 preflight, 6g).
+            $timezone = \core_date::get_user_timezone($touser);
             $speakerraw = $rawcontext + [
-                'fullname' => format_string(fullname($touser), true, ['escape' => false]),
+                'fullname'  => format_string(fullname($touser), true, ['escape' => false]),
+                'starttime' => userdate((int) $slot->starttime, '', $timezone),
+                'endtime'   => userdate((int) $slot->endtime, '', $timezone),
             ];
             $bodycontext = $template['bodyformat'] === FORMAT_HTML ? array_map('s', $speakerraw) : $speakerraw;
 

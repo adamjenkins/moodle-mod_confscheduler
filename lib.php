@@ -143,10 +143,9 @@ function confscheduler_delete_instance($id) {
     // Every user's remembered last-viewed-day preference for THIS instance --
     // the one piece of per-user data the plugin stores (see the privacy
     // provider); without this, deleted instances leaked one user_preferences
-    // row per user who ever used the day selector.
-    $DB->delete_records('user_preferences', [
-        'name' => \mod_confscheduler\api::last_viewed_day_preference_name($id),
-    ]);
+    // row per user who ever used the day selector. The api helper also flags
+    // each user's cached preferences as changed.
+    \mod_confscheduler\api::delete_last_viewed_day_preferences([$id]);
 
     $DB->delete_records('confscheduler', ['id' => $id]);
 
@@ -206,13 +205,9 @@ function confscheduler_reset_userdata($data) {
             $DB->delete_records_select('confscheduler_slot', "confscheduler $insql", $params);
 
             // Each user's remembered last-viewed-day for these instances points at a day
-            // of the old conference, so it goes with the schedule (audit F5).
-            $prefnames = array_map(
-                static fn($id): string => \mod_confscheduler\api::last_viewed_day_preference_name((int) $id),
-                $confschedulerids
-            );
-            [$prefinsql, $prefparams] = $DB->get_in_or_equal($prefnames);
-            $DB->delete_records_select('user_preferences', "name $prefinsql", $prefparams);
+            // of the old conference, so it goes with the schedule (audit F5), including
+            // the copy cached in a logged-in user's session (2026-12-05 preflight, 7j).
+            \mod_confscheduler\api::delete_last_viewed_day_preferences($confschedulerids);
         }
 
         $status[] = [

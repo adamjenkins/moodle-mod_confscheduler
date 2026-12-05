@@ -154,6 +154,103 @@ final class confscheduler_test extends advanced_testcase {
     }
 
     /**
+     * Uninstalling the plugin removes every remembered last-viewed-day preference, and
+     * nothing else (2026-12-05 preflight, 4c). Core's mod uninstall deletes the course
+     * modules without calling confscheduler_delete_instance()
+     * (public/lib/classes/plugininfo/mod.php, uninstall_cleanup()), so before
+     * db/uninstall.php existed these rows were left behind. The test calls the uninstall
+     * hook the way core's uninstall_plugin() does (public/lib/adminlib.php): include
+     * db/uninstall.php if it exists, then call xmldb_confscheduler_uninstall() if defined.
+     */
+    public function test_uninstall_removes_lastday_preferences(): void {
+        $this->resetAfterTest();
+        global $CFG, $DB;
+
+        $user = $this->getDataGenerator()->create_user();
+        set_user_preference('mod_confscheduler_lastday_11', '2026-07-10', $user);
+        set_user_preference('mod_confscheduler_lastday_12', 'all', $user);
+        // Must survive: '_' is a LIKE wildcard, so an unescaped pattern would match this one.
+        set_user_preference('mod_confschedulerXlastdayX13', 'keep', $user);
+
+        $uninstalllib = $CFG->dirroot . '/mod/confscheduler/db/uninstall.php';
+        if (file_exists($uninstalllib)) {
+            require_once($uninstalllib);
+        }
+        if (function_exists('xmldb_confscheduler_uninstall')) {
+            xmldb_confscheduler_uninstall();
+        }
+
+        $this->assertFalse($DB->record_exists_select(
+            'user_preferences',
+            $DB->sql_like('name', ':name'),
+            ['name' => 'mod\_confscheduler\_lastday\_%']
+        ));
+        $this->assertSame('keep', $DB->get_field('user_preferences', 'value', ['name' => 'mod_confschedulerXlastdayX13']));
+    }
+
+    /**
+     * A course reset clears a logged-in user's remembered day for real, including the
+     * copy cached in their session: the bulk delete must flag the user's preferences as
+     * changed, or check_user_preferences_loaded() keeps serving the cached value
+     * (public/lib/moodlelib.php) and the user reopens the old conference's day
+     * (2026-12-05 preflight, 7j).
+     */
+    public function test_reset_clears_cached_lastday_preference(): void {
+        global $USER;
+        [, $confscheduler, $prefname] = $this->create_user_with_cached_lastday();
+
+        confscheduler_reset_userdata((object) [
+            'courseid'                     => $confscheduler->course,
+            'reset_confscheduler_schedule' => 1,
+        ]);
+
+        $this->assertNull(get_user_preferences($prefname, null, $USER));
+    }
+
+    /**
+     * The same as test_reset_clears_cached_lastday_preference(), for deleting the
+     * instance (2026-12-05 preflight, 7j).
+     */
+    public function test_delete_instance_clears_cached_lastday_preference(): void {
+        global $USER;
+        [, $confscheduler, $prefname] = $this->create_user_with_cached_lastday();
+
+        confscheduler_delete_instance((int) $confscheduler->id);
+
+        $this->assertNull(get_user_preferences($prefname, null, $USER));
+    }
+
+    /**
+     * Sets up a logged-in user whose session holds a loaded copy of their remembered
+     * day, last loaded more than the 120-second cache lifetime ago, so the next read
+     * reloads only if the preferences were flagged as changed.
+     *
+     * @return array{0: \stdClass, 1: \stdClass, 2: string} [$user, $confscheduler, $prefname]
+     */
+    private function create_user_with_cached_lastday(): array {
+        $this->resetAfterTest();
+        global $CFG, $DB, $USER;
+        require_once($CFG->dirroot . '/mod/confscheduler/lib.php');
+
+        [$course, $confprogramcm] = $this->create_course_with_confprogram();
+        $confscheduler = $this->getDataGenerator()->create_module('confscheduler', [
+            'course'          => $course->id,
+            'confprogramcmid' => $confprogramcm->id,
+            'rememberlastday' => 1,
+        ]);
+        $prefname = \mod_confscheduler\api::last_viewed_day_preference_name((int) $confscheduler->id);
+
+        $user = $this->getDataGenerator()->create_user();
+        // Written directly, so no "preferences changed" flag exists yet.
+        $DB->insert_record('user_preferences', (object) ['userid' => $user->id, 'name' => $prefname, 'value' => '2026-07-10']);
+        $this->setUser($user);
+        $this->assertSame('2026-07-10', get_user_preferences($prefname, null, $USER));
+        $USER->preference['_lastloaded'] = time() - 200;
+
+        return [$user, $confscheduler, $prefname];
+    }
+
+    /**
      * confscheduler_supports() answers sensibly for the core feature constants used.
      */
     public function test_supports_returns_expected_values(): void {

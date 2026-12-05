@@ -59,7 +59,7 @@ class set_day_bounds extends external_api {
                 NULL_ALLOWED
             ),
             'day'      => new external_value(
-                PARAM_RAW_TRIMMED,
+                PARAM_ALPHANUMEXT,
                 'The conference day (Y-m-d) to set an override for; empty/null for the instance default',
                 VALUE_DEFAULT,
                 null,

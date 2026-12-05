@@ -50,7 +50,7 @@ class set_last_viewed_day extends external_api {
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'cmid' => new external_value(PARAM_INT, 'The confscheduler course-module id'),
-            'day'  => new external_value(PARAM_RAW_TRIMMED, 'A day key (Y-m-d) or "all"'),
+            'day'  => new external_value(PARAM_ALPHANUMEXT, 'A day key (Y-m-d) or "all"'),
         ]);
     }
 

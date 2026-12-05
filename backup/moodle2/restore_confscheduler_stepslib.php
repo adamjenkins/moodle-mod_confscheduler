@@ -85,6 +85,8 @@ class restore_confscheduler_activity_structure_step extends restore_activity_str
             $data->conferenceend = $this->apply_date_offset($data->conferenceend);
         }
 
+        $data = \mod_confscheduler\api::clean_restored_instance($data);
+
         $newitemid = $DB->insert_record('confscheduler', $data);
         $this->apply_activity_instance($newitemid);
     }
@@ -120,6 +122,10 @@ class restore_confscheduler_activity_structure_step extends restore_activity_str
 
         $data = (object) $data;
         $data->confscheduler = $this->get_new_parentid('confscheduler');
+        $data = \mod_confscheduler\api::clean_restored_notiftemplate($data);
+        if ($data === null) {
+            return;
+        }
 
         $DB->insert_record('confscheduler_notiftemplate', $data);
     }
@@ -138,6 +144,10 @@ class restore_confscheduler_activity_structure_step extends restore_activity_str
 
         $data = (object) $data;
         $data->confscheduler = $this->get_new_parentid('confscheduler');
+        $data = \mod_confscheduler\api::clean_restored_daybound($data);
+        if ($data === null) {
+            return;
+        }
 
         $DB->insert_record('confscheduler_daybounds', $data);
     }

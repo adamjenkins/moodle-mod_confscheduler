@@ -256,4 +256,22 @@ final class set_day_bounds_test extends advanced_testcase {
 
         $this->assertNull($DB->get_field('confscheduler', 'daystart', ['id' => $otherconfscheduler->id]));
     }
+
+    /**
+     * The day parameter is PARAM_ALPHANUMEXT, the narrowest type that keeps a real
+     * 'Y-m-d' key, not PARAM_RAW_TRIMMED (2026-12-05 preflight, 6c); null still means
+     * the instance default.
+     */
+    public function test_day_parameter_is_alphanumext(): void {
+        $params = set_day_bounds::execute_parameters();
+        $this->assertSame(PARAM_ALPHANUMEXT, $params->keys['day']->type);
+
+        $clean = \core_external\external_api::validate_parameters(
+            $params,
+            ['cmid' => 1, 'daystart' => 480, 'dayend' => 1020, 'day' => '2026-12-05']
+        );
+        $this->assertSame('2026-12-05', $clean['day']);
+        $clean = \core_external\external_api::validate_parameters($params, ['cmid' => 1, 'daystart' => null, 'dayend' => null]);
+        $this->assertNull($clean['day']);
+    }
 }

@@ -177,6 +177,47 @@ final class notifier_test extends advanced_testcase {
     }
 
     /**
+     * The [[starttime]] and [[endtime]] placeholders are written in the RECIPIENT's
+     * timezone, not the timezone of the organiser who pressed "Send notifications"
+     * (2026-12-05 preflight, 6g: notifier.php formatted them with a bare userdate(),
+     * which uses $USER's zone).
+     */
+    public function test_notification_times_use_the_recipients_timezone(): void {
+        $this->resetAfterTest();
+        global $CFG, $DB;
+        $CFG->forcetimezone = '99';
+
+        [$confscheduler, $confprogram, $confsubmissions] = $this->create_fixture();
+        $speaker = $this->getDataGenerator()->create_user(['timezone' => 'Europe/London']);
+        $organiser = $this->getDataGenerator()->create_user(['timezone' => 'Asia/Tokyo']);
+        $submissionid = $this->create_accepted_submission_with_speaker($confsubmissions, $confprogram, $speaker);
+        $roomid = api::add_room((int) $confscheduler->id, 'Main Hall');
+        $start = 1783674000; // 2026-07-10 09:00 UTC: 10:00 in London, 18:00 in Tokyo.
+        api::add_slot((int) $confscheduler->id, [$roomid], $start, $start + 30 * MINSECS, $submissionid);
+        $DB->insert_record('confscheduler_notiftemplate', (object) [
+            'confscheduler' => $confscheduler->id,
+            'notiftype'     => 'scheduled',
+            'subject'       => 'Starts [[starttime]], ends [[endtime]]',
+            'body'          => 'Starts [[starttime]]',
+            'bodyformat'    => FORMAT_PLAIN,
+            'timecreated'   => time(),
+            'timemodified'  => time(),
+        ]);
+
+        $this->setUser($organiser);
+        $sink = $this->redirectMessages();
+        api::send_pending_notifications((int) $confscheduler->id);
+        $messages = $sink->get_messages_by_component_and_type('mod_confscheduler', 'scheduleupdated');
+
+        $this->assertCount(1, $messages);
+        $expected = 'Starts ' . userdate($start, '', 'Europe/London') . ', ends '
+            . userdate($start + 30 * MINSECS, '', 'Europe/London');
+        $this->assertNotSame($expected, 'Starts ' . userdate($start, '', 'Asia/Tokyo') . ', ends '
+            . userdate($start + 30 * MINSECS, '', 'Asia/Tokyo'));
+        $this->assertSame($expected, reset($messages)->subject);
+    }
+
+    /**
      * A slot already notified with no scheduling change since is never re-sent,
      * per the explicit user request ("Do not send notifications to presentations
      * if the scheduling information has not changed").

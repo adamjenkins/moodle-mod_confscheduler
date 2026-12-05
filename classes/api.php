@@ -76,6 +76,15 @@ class api {
     /** @var int Highest row height a user may configure -- above this, a normal conference day scrolls absurdly long. */
     public const MAX_PX_PER_HOUR = 480;
 
+    /** @var int Longest room name, span-block label or room-name override: the char(255) columns. */
+    public const MAX_TEXT_LENGTH = 255;
+
+    /** @var string A conference day key, as stored in confscheduler_daybounds.day and the last-viewed-day preference. */
+    public const DAY_KEY_PATTERN = '/^\d{4}-\d{2}-\d{2}$/';
+
+    /** @var string The prefix of every per-instance last-viewed-day user preference. */
+    public const LAST_VIEWED_DAY_PREFERENCE_PREFIX = 'mod_confscheduler_lastday_';
+
     /**
      * Returns the rooms (columns) configured for a confscheduler instance, in
      * display (sortorder) order.
@@ -271,6 +280,24 @@ class api {
     }
 
     /**
+     * Validates that a room name, span-block label or room-name override fits its
+     * char(255) column (null is always valid). The edit forms limit this in the browser
+     * only, so without this check a longer value from a direct web service call failed
+     * in the database write (2026-12-05 preflight, 1d).
+     *
+     * @param string|null $text
+     * @return void
+     * @throws \invalid_parameter_exception if $text is longer than MAX_TEXT_LENGTH characters
+     */
+    protected static function validate_text_length(?string $text): void {
+        if ($text !== null && \core_text::strlen($text) > self::MAX_TEXT_LENGTH) {
+            throw new \invalid_parameter_exception(
+                get_string('error:texttoolong', 'mod_confscheduler', self::MAX_TEXT_LENGTH)
+            );
+        }
+    }
+
+    /**
      * Returns $colour when it passes validate_colour(), or null (no theme) when it does
      * not. For untrusted stored values (a restored backup), where a bad value must be
      * dropped rather than abort the whole restore.
@@ -339,6 +366,104 @@ class api {
     }
 
     /**
+     * Whether a daily display window is valid: both ends are minutes since midnight
+     * (0-1439) and the end is after the start. Shared by set_day_bounds() and the
+     * restore cleaners.
+     *
+     * @param int $daystart Minutes since midnight
+     * @param int $dayend Minutes since midnight
+     * @return bool
+     */
+    protected static function day_bounds_valid(int $daystart, int $dayend): bool {
+        return $daystart >= 0 && $daystart <= 1439 && $dayend >= 0 && $dayend <= 1439 && $dayend > $daystart;
+    }
+
+    /**
+     * Cleans the instance record read from a backup before restore inserts it, applying
+     * the rules of the edit form and the settings services (2026-12-05 preflight, 3a):
+     * the row height is clamped to MIN_PX_PER_HOUR-MAX_PX_PER_HOUR, a negative SnapGap
+     * becomes 0, an invalid or half-set daily window becomes unset (null, null), an
+     * unknown default day view becomes 'closest', and the two switches become 0 or 1.
+     *
+     * @param \stdClass $data The parsed confscheduler element
+     * @return \stdClass The same object, cleaned
+     */
+    public static function clean_restored_instance(\stdClass $data): \stdClass {
+        $px = $data->pxperhour ?? null;
+        $data->pxperhour = is_numeric($px)
+            ? max(self::MIN_PX_PER_HOUR, min(self::MAX_PX_PER_HOUR, (int) $px))
+            : self::DEFAULT_PX_PER_HOUR;
+        $gap = $data->gapminutes ?? 0;
+        $data->gapminutes = is_numeric($gap) ? max(0, (int) $gap) : 0;
+
+        $start = $data->daystart ?? null;
+        $end = $data->dayend ?? null;
+        if (!is_numeric($start) || !is_numeric($end) || !self::day_bounds_valid((int) $start, (int) $end)) {
+            $data->daystart = null;
+            $data->dayend = null;
+        } else {
+            $data->daystart = (int) $start;
+            $data->dayend = (int) $end;
+        }
+
+        $view = $data->defaultdateview ?? null;
+        $data->defaultdateview = in_array($view, ['closest', 'all'], true) ? $view : 'closest';
+        $data->rememberlastday = empty($data->rememberlastday) ? 0 : 1;
+        $data->notificationsenabled = empty($data->notificationsenabled) ? 0 : 1;
+        return $data;
+    }
+
+    /**
+     * Cleans a notification template read from a backup, or returns null to skip it
+     * (2026-12-05 preflight, 3a). Only the 'scheduled' type exists, and the table is
+     * unique on (confscheduler, notiftype), so any other type is dropped rather than
+     * renamed. The subject gets the form's PARAM_TEXT and 255-character limit, and an
+     * unknown body format becomes FORMAT_HTML. The body itself is kept as authored: the
+     * form stores it unfiltered too (an editor with noclean, behind the RISK_XSS
+     * managenotifications capability), and restoring needs the RISK_XSS restore
+     * capabilities.
+     *
+     * @param \stdClass $data The parsed notiftemplate element
+     * @return \stdClass|null The same object, cleaned, or null to skip the row
+     */
+    public static function clean_restored_notiftemplate(\stdClass $data): ?\stdClass {
+        if (($data->notiftype ?? null) !== 'scheduled') {
+            return null;
+        }
+        if (isset($data->subject)) {
+            $subject = clean_param((string) $data->subject, PARAM_TEXT);
+            $data->subject = \core_text::substr($subject, 0, self::MAX_TEXT_LENGTH);
+        }
+        $formats = [FORMAT_MOODLE, FORMAT_HTML, FORMAT_PLAIN, FORMAT_MARKDOWN];
+        $format = $data->bodyformat ?? null;
+        $data->bodyformat = is_numeric($format) && in_array((int) $format, $formats, true) ? (int) $format : FORMAT_HTML;
+        return $data;
+    }
+
+    /**
+     * Cleans a per-day display window read from a backup, or returns null to skip it
+     * when its day key or bounds are not what set_day_bounds() accepts (2026-12-05
+     * preflight, 3a).
+     *
+     * @param \stdClass $data The parsed daybound element
+     * @return \stdClass|null The same object, cleaned, or null to skip the row
+     */
+    public static function clean_restored_daybound(\stdClass $data): ?\stdClass {
+        $day = $data->day ?? null;
+        $start = $data->daystart ?? null;
+        $end = $data->dayend ?? null;
+        if (
+            !is_string($day) || !preg_match(self::DAY_KEY_PATTERN, $day)
+                || !is_numeric($start) || !is_numeric($end) || !self::day_bounds_valid((int) $start, (int) $end)
+        ) {
+            return null;
+        }
+        $data->daystart = (int) $start;
+        $data->dayend = (int) $end;
+        return $data;
+    }
+
+    /**
      * Creates a room (column) in a confscheduler instance.
      *
      * @param int $confschedulerid The confscheduler instance id
@@ -358,6 +483,7 @@ class api {
     ): int {
         global $DB;
 
+        self::validate_text_length($name);
         self::validate_colour($colour);
         self::validate_capacity($capacity);
 
@@ -391,6 +517,7 @@ class api {
     public static function update_room(int $roomid, string $name, ?string $colour, ?int $capacity): void {
         global $DB;
 
+        self::validate_text_length($name);
         self::validate_colour($colour);
         self::validate_capacity($capacity);
 
@@ -558,13 +685,8 @@ class api {
             throw new \invalid_parameter_exception(get_string('error:invaliddaybounds', 'mod_confscheduler'));
         }
 
-        if ($daystart !== null && $dayend !== null) {
-            if ($daystart < 0 || $daystart > 1439 || $dayend < 0 || $dayend > 1439) {
-                throw new \invalid_parameter_exception(get_string('error:invaliddaybounds', 'mod_confscheduler'));
-            }
-            if ($dayend <= $daystart) {
-                throw new \invalid_parameter_exception(get_string('error:invaliddaybounds', 'mod_confscheduler'));
-            }
+        if ($daystart !== null && $dayend !== null && !self::day_bounds_valid($daystart, $dayend)) {
+            throw new \invalid_parameter_exception(get_string('error:invaliddaybounds', 'mod_confscheduler'));
         }
 
         if ($day === null) {
@@ -577,7 +699,7 @@ class api {
         // Per-day override. The day key is stored (and round-tripped with the client)
         // verbatim, so validate its shape rather than trying to interpret it as a
         // timezone-dependent timestamp.
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $day)) {
+        if (!preg_match(self::DAY_KEY_PATTERN, $day)) {
             throw new \invalid_parameter_exception(get_string('error:invaliddaybounds', 'mod_confscheduler'));
         }
 
@@ -661,7 +783,7 @@ class api {
      * @throws \invalid_parameter_exception if $day is not a 'Y-m-d' key or 'all'
      */
     public static function set_last_viewed_day(int $confschedulerid, int $userid, string $day): void {
-        if ($day !== 'all' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $day)) {
+        if ($day !== 'all' && !preg_match(self::DAY_KEY_PATTERN, $day)) {
             throw new \invalid_parameter_exception(get_string('error:invaliddayvalue', 'mod_confscheduler'));
         }
 
@@ -677,7 +799,45 @@ class api {
      * @return string
      */
     public static function last_viewed_day_preference_name(int $confschedulerid): string {
-        return 'mod_confscheduler_lastday_' . $confschedulerid;
+        return self::LAST_VIEWED_DAY_PREFERENCE_PREFIX . $confschedulerid;
+    }
+
+    /**
+     * Deletes the last-viewed-day preferences of the given instances, or of every
+     * instance when $confschedulerids is null (uninstall), and flags each affected
+     * user's preferences as changed. A bare delete leaves the value cached in a
+     * logged-in user's session (check_user_preferences_loaded() reloads only when that
+     * flag is set), so after a course reset they would still reopen the old
+     * conference's day (2026-12-05 preflight, 7j).
+     *
+     * @param int[]|null $confschedulerids The instance ids, or null for all of them
+     * @return void
+     */
+    public static function delete_last_viewed_day_preferences(?array $confschedulerids): void {
+        global $DB;
+
+        if ($confschedulerids === null) {
+            $select = $DB->sql_like('name', ':name');
+            $params = ['name' => $DB->sql_like_escape(self::LAST_VIEWED_DAY_PREFERENCE_PREFIX) . '%'];
+        } else if (!$confschedulerids) {
+            return;
+        } else {
+            $names = array_map(
+                static fn($id): string => self::last_viewed_day_preference_name((int) $id),
+                $confschedulerids
+            );
+            [$insql, $params] = $DB->get_in_or_equal($names, SQL_PARAMS_NAMED);
+            $select = "name $insql";
+        }
+
+        $userids = $DB->get_fieldset_select('user_preferences', 'DISTINCT userid', $select, $params);
+        if (!$userids) {
+            return;
+        }
+        $DB->delete_records_select('user_preferences', $select, $params);
+        foreach ($userids as $userid) {
+            mark_user_preferences_changed((int) $userid);
+        }
     }
 
     /**
@@ -945,6 +1105,8 @@ class api {
     ): int {
         global $DB;
 
+        self::validate_text_length($label);
+        self::validate_text_length($roomnameoverride);
         self::validate_colour($colour);
         self::validate_childtextalign($childtextalign);
         self::validate_childtextvalign($childtextvalign);
@@ -1163,6 +1325,8 @@ class api {
     ): void {
         global $DB;
 
+        self::validate_text_length($label);
+        self::validate_text_length($roomnameoverride);
         self::validate_colour($colour);
         self::validate_childtextalign($childtextalign);
         self::validate_childtextvalign($childtextvalign);

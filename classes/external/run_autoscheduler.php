@@ -114,6 +114,8 @@ class run_autoscheduler extends external_api {
             'skippedreasons' => new external_multiple_structure(
                 new external_single_structure([
                     'submissionid' => new external_value(PARAM_INT, 'The confsubmissions_submission id'),
+                    // PARAM_RAW: both are already safe HTML (format_string() output and a lang
+                    // string); a text type would strip or re-escape them for the alert they feed.
                     'title'        => new external_value(PARAM_RAW, 'The submission title (already format_string()-ed)'),
                     'reason'       => new external_value(PARAM_RAW, 'A human-readable reason it could not be placed'),
                 ]),

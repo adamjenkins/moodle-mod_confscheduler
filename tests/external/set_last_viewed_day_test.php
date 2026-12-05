@@ -130,4 +130,21 @@ final class set_last_viewed_day_test extends advanced_testcase {
         $this->expectException(\invalid_parameter_exception::class);
         set_last_viewed_day::execute($cmid, 'not-a-day');
     }
+
+    /**
+     * The day parameter is PARAM_ALPHANUMEXT, the narrowest type that keeps both real
+     * values ('Y-m-d' keys and 'all'), not PARAM_RAW_TRIMMED (2026-12-05 preflight, 6c);
+     * a value with markup is refused before the api's own format check ever sees it.
+     */
+    public function test_day_parameter_is_alphanumext(): void {
+        $params = set_last_viewed_day::execute_parameters();
+        $this->assertSame(PARAM_ALPHANUMEXT, $params->keys['day']->type);
+
+        foreach (['2026-12-05', 'all'] as $day) {
+            $clean = \core_external\external_api::validate_parameters($params, ['cmid' => 1, 'day' => $day]);
+            $this->assertSame($day, $clean['day']);
+        }
+        $this->expectException(\invalid_parameter_exception::class);
+        \core_external\external_api::validate_parameters($params, ['cmid' => 1, 'day' => '<b>all</b>']);
+    }
 }

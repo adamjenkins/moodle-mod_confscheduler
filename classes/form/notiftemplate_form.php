@@ -48,6 +48,8 @@ class notiftemplate_form extends \moodleform {
 
         $mform->addElement('text', 'subject', get_string('notifsubject', 'mod_confscheduler'), ['size' => 64]);
         $mform->setType('subject', PARAM_TEXT);
+        // The column is char(255); checked on the server, not only in the browser (2026-12-05 preflight, 1d).
+        $mform->addRule('subject', get_string('maximumchars', '', 255), 'maxlength', 255);
         $mform->addHelpButton('subject', 'notifsubject', 'mod_confscheduler');
 
         $editoroptions = [
@@ -63,6 +65,8 @@ class notiftemplate_form extends \moodleform {
             null,
             $editoroptions
         );
+        // PARAM_RAW: editor HTML, kept as authored (noclean above) for the email body;
+        // only managenotifications holders (RISK_XSS) can write it.
         $mform->setType('body', PARAM_RAW);
         $mform->addHelpButton('body', 'notifbody', 'mod_confscheduler');
 

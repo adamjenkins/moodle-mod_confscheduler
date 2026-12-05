@@ -233,4 +233,86 @@ final class restore_confscheduler_test extends \restore_date_testcase {
         $this->assertNotSame($containerid, (int) $newcontainer->id);
         $this->assertNotSame($childid, (int) $newchild->id);
     }
+
+    /**
+     * Restore applies the edit form's and api's rules to the instance settings, the
+     * notification template and the per-day display windows, so a crafted .mbz cannot
+     * store values the interactive paths refuse (2026-12-05 preflight, 3a). Before the
+     * fix these were inserted verbatim.
+     */
+    public function test_restore_cleans_instance_template_and_daybounds(): void {
+        global $DB;
+
+        $course = $this->getDataGenerator()->create_course(['startdate' => $this->startdate]);
+        $confsubmissions = $this->getDataGenerator()->create_module('confsubmissions', ['course' => $course->id]);
+        $confsubmissionscm = get_coursemodule_from_instance('confsubmissions', $confsubmissions->id);
+        $confprogram = $this->getDataGenerator()->create_module('confprogram', [
+            'course'              => $course->id,
+            'confsubmissionscmid' => $confsubmissionscm->id,
+        ]);
+        $confprogramcm = get_coursemodule_from_instance('confprogram', $confprogram->id);
+        $confscheduler = $this->getDataGenerator()->create_module('confscheduler', [
+            'course'          => $course->id,
+            'confprogramcmid' => $confprogramcm->id,
+        ]);
+
+        // Values no interactive path can store, written straight to the source rows.
+        $DB->update_record('confscheduler', (object) [
+            'id'                   => $confscheduler->id,
+            'pxperhour'            => 5000,
+            'gapminutes'           => -5,
+            'daystart'             => 1500,
+            'dayend'               => 100,
+            'defaultdateview'      => 'bogus',
+            'rememberlastday'      => 7,
+            'notificationsenabled' => 9,
+        ]);
+        $now = time();
+        $DB->insert_record('confscheduler_notiftemplate', (object) [
+            'confscheduler' => $confscheduler->id,
+            'notiftype'     => 'scheduled',
+            'subject'       => '<b>Bold</b> subject',
+            'body'          => '<p>Body</p>',
+            'bodyformat'    => 99,
+            'timecreated'   => $now,
+            'timemodified'  => $now,
+        ]);
+        $DB->insert_record('confscheduler_notiftemplate', (object) [
+            'confscheduler' => $confscheduler->id,
+            'notiftype'     => 'evil',
+            'subject'       => 'Unknown type',
+            'body'          => 'x',
+            'bodyformat'    => FORMAT_HTML,
+            'timecreated'   => $now,
+            'timemodified'  => $now,
+        ]);
+        foreach ([['2026-07-10', 480, 1020], ['<x>', 480, 1020], ['2026-07-11', 900, 100], ['2026-07-12', 0, 2000]] as $row) {
+            $DB->insert_record('confscheduler_daybounds', (object) [
+                'confscheduler' => $confscheduler->id,
+                'day'           => $row[0],
+                'daystart'      => $row[1],
+                'dayend'        => $row[2],
+            ]);
+        }
+
+        $newcourseid = $this->backup_and_restore($course);
+        $new = $DB->get_record('confscheduler', ['course' => $newcourseid], '*', MUST_EXIST);
+
+        $this->assertSame(\mod_confscheduler\api::MAX_PX_PER_HOUR, (int) $new->pxperhour);
+        $this->assertSame(0, (int) $new->gapminutes);
+        $this->assertNull($new->daystart);
+        $this->assertNull($new->dayend);
+        $this->assertSame('closest', $new->defaultdateview);
+        $this->assertSame(1, (int) $new->rememberlastday);
+        $this->assertSame(1, (int) $new->notificationsenabled);
+
+        $templates = array_values($DB->get_records('confscheduler_notiftemplate', ['confscheduler' => $new->id]));
+        $this->assertCount(1, $templates);
+        $this->assertSame('scheduled', $templates[0]->notiftype);
+        $this->assertSame('Bold subject', $templates[0]->subject);
+        $this->assertSame((int) FORMAT_HTML, (int) $templates[0]->bodyformat);
+
+        $days = $DB->get_records_menu('confscheduler_daybounds', ['confscheduler' => $new->id], 'day ASC', 'day, daystart');
+        $this->assertSame(['2026-07-10' => '480'], array_map('strval', $days));
+    }
 }
