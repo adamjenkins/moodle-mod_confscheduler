@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.4.6] - 2026-12-05
+
+### Added
+
+- `db/uninstall.php`: uninstalling removes every `mod_confscheduler_lastday_*` user preference,
+  which core's uninstall leaves behind.
+- `api::delete_last_viewed_day_preferences()`, used by instance deletion, course reset and
+  uninstall: it deletes the preferences and flags each affected user's preferences as changed, so
+  a logged-in user's cached copy is reloaded.
+- `api::clean_restored_instance()`, `api::clean_restored_notiftemplate()` and
+  `api::clean_restored_daybound()`, used by the restore steps.
+- `api::MAX_TEXT_LENGTH`, `api::DAY_KEY_PATTERN`, `api::LAST_VIEWED_DAY_PREFERENCE_PREFIX`, and the
+  string `error:texttoolong`.
+- Behat: `tests/behat/view_and_notifications.feature` (a student sees the schedule without the
+  notification controls; a teacher saves the notification), with the step `the conference
+  schedule "<name>" exists in course "<shortname>"` in `tests/behat/behat_mod_confscheduler.php`.
+- PHPUnit tests for each fix below.
+
+### Changed
+
+- `set_day_bounds` and `set_last_viewed_day` take `day` as `PARAM_ALPHANUMEXT` instead of
+  `PARAM_RAW_TRIMMED`. The remaining `PARAM_RAW` uses (the notification body editor, two
+  `run_autoscheduler` return values and `get_grid_data`'s `daybounds.day`) carry a comment giving
+  the reason.
+
+### Fixed
+
+- `[[starttime]]` and `[[endtime]]` in schedule-change notifications are formatted in the
+  recipient's timezone (`core_date::get_user_timezone($touser)`), not the sender's.
+- `add_room`, `update_room`, `add_slot` and `update_span_block` refuse a name, label or room-name
+  override over 255 characters with `invalid_parameter_exception`; before, the limit was only the
+  browser's `maxlength` and a longer value ended in a `dml_write_exception`. The notification form
+  limits the subject to 255 characters.
+- Restore clamps `pxperhour` to 60-480, `gapminutes` to 0 or more, unsets an invalid daily window,
+  falls back to `closest` for an unknown `defaultdateview`, and stores the two switches as 0 or 1.
+  It skips notification templates of an unknown type and per-day windows with a bad day key or
+  bounds, and cleans the template subject to `PARAM_TEXT` (255 characters) and its body format to
+  a known `FORMAT_*`.
+- Course reset and instance deletion now clear a logged-in user's cached remembered day too.
+
 ## [0.4.5] - 2026-11-10
 
 ### Added
