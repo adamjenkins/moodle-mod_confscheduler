@@ -24,6 +24,7 @@
 
 require_once('../../config.php');
 require_once($CFG->dirroot . '/mod/confscheduler/lib.php');
+require_once($CFG->libdir . '/tablelib.php');
 
 $courseid = required_param('id', PARAM_INT);
 
@@ -50,28 +51,33 @@ if (!$instances) {
     exit;
 }
 
-$table = new html_table();
-$table->head = [
-    get_string('name'),
-];
-$table->attributes['class'] = 'generaltable mod_index';
+// Sortable by name (workspace rule: list tables sort on every data column). With no sort
+// chosen, the activities keep their course order.
+$table = new \core_table\flexible_table('mod_confscheduler-index-' . $course->id);
+$table->define_columns(['name']);
+$table->define_headers([get_string('name')]);
+$table->define_baseurl($PAGE->url);
+$table->sortable(true);
+$table->set_attribute('class', 'generaltable mod_index');
+$table->setup();
 
+$rows = [];
 foreach ($instances as $cm) {
     if (!$cm->uservisible) {
         continue;
     }
 
     $confscheduler = $DB->get_record('confscheduler', ['id' => $cm->instance], '*', MUST_EXIST);
-    $link = html_writer::link(
-        new moodle_url('/mod/confscheduler/view.php', ['id' => $cm->id]),
-        format_string($confscheduler->name)
-    );
-
-    $table->data[] = [
-        $link,
+    $name = format_string($confscheduler->name);
+    $rows[] = [
+        'sortkeys' => ['name' => $name],
+        'cells'    => [html_writer::link(new moodle_url('/mod/confscheduler/view.php', ['id' => $cm->id]), $name)],
     ];
 }
 
-echo html_writer::table($table);
+foreach (\mod_confscheduler\local\table_sorter::sort($rows, $table->get_sort_columns()) as $row) {
+    $table->add_data($row['cells']);
+}
+$table->finish_output();
 
 echo $OUTPUT->footer();

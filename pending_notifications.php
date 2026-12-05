@@ -28,6 +28,7 @@
 
 require_once('../../config.php');
 require_once($CFG->dirroot . '/mod/confscheduler/lib.php');
+require_once($CFG->libdir . '/tablelib.php');
 
 use mod_confscheduler\api;
 use mod_confsubmissions\api as submissions_api;
@@ -72,15 +73,24 @@ if (!$pending) {
     exit;
 }
 
-$table = new html_table();
-$table->head = [
+// Sortable on every data column (workspace rule); the dismiss column is an action and is not.
+// "Time and room" sorts by start time; the last-changed column by its timestamp.
+$table = new \core_table\flexible_table('mod_confscheduler-pending-' . $cm->id);
+$table->define_columns(['title', 'timeandroom', 'recipients', 'changed', 'actions']);
+$table->define_headers([
     get_string('title', 'mod_confsubmissions'),
     get_string('timeandroom', 'mod_confprogram'),
     get_string('recipients', 'mod_confscheduler'),
     get_string('day', 'mod_confscheduler'),
-    '',
-];
-$table->attributes['class'] = 'generaltable';
+    html_writer::span(get_string('actions'), 'visually-hidden'),
+]);
+$table->define_baseurl($pageurl);
+$table->sortable(true);
+$table->no_sorting('actions');
+$table->set_attribute('class', 'generaltable');
+$table->setup();
+
+$rows = [];
 
 foreach ($pending as $slot) {
     $submission = submissions_api::get_submission((int) $slot->submissionid);
@@ -113,15 +123,27 @@ foreach ($pending as $slot) {
     ]);
     $dismissform .= html_writer::end_tag('form');
 
-    $table->data[] = [
-        $title,
-        s($roomtime),
-        $recipients ? implode(', ', array_map('s', $recipients)) : '-',
-        userdate($slot->timemodified),
-        $dismissform,
+    $recipientlist = $recipients ? implode(', ', $recipients) : '';
+    $rows[] = [
+        'sortkeys' => [
+            'title'       => $title,
+            'timeandroom' => (int) $slot->starttime,
+            'recipients'  => $recipientlist,
+            'changed'     => (int) $slot->timemodified,
+        ],
+        'cells' => [
+            $title,
+            s($roomtime),
+            $recipients ? implode(', ', array_map('s', $recipients)) : '-',
+            userdate($slot->timemodified),
+            $dismissform,
+        ],
     ];
 }
 
-echo html_writer::table($table);
+foreach (\mod_confscheduler\local\table_sorter::sort($rows, $table->get_sort_columns()) as $row) {
+    $table->add_data($row['cells']);
+}
+$table->finish_output();
 
 echo $OUTPUT->footer();

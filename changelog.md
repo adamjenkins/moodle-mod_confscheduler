@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+- The course's list of schedules (`index.php`) and the pending-notifications list sort by any
+  column: click a header for ascending, again for descending. The pending list sorts by title,
+  time and room (start time), recipients and last change; its dismiss column does not sort.
+  Both tables are core `flexible_table`s, so each user's sort choice is kept. The schedule grid
+  is not a table and is unchanged.
+
 ## [0.4.6] - 2026-12-05
 
 ### Added

@@ -62,4 +62,26 @@ class behat_mod_confscheduler extends behat_base {
             'confprogramcmid' => $confprogramcm->id,
         ]);
     }
+
+    /**
+     * Converts page names to URLs for steps like 'I am on the "C1" "mod_confscheduler > Index" page'.
+     *
+     * | Page type | Identifier        | Page                                       |
+     * | Index     | course short name | The course's list of schedules (index.php) |
+     *
+     * @param string $type The page type.
+     * @param string $identifier The page identifier.
+     * @return moodle_url The page's URL.
+     */
+    protected function resolve_page_instance_url(string $type, string $identifier): moodle_url {
+        global $DB;
+
+        switch (strtolower($type)) {
+            case 'index':
+                $courseid = $DB->get_field('course', 'id', ['shortname' => $identifier], MUST_EXIST);
+                return new moodle_url('/mod/confscheduler/index.php', ['id' => $courseid]);
+            default:
+                throw new Exception('Unrecognised confscheduler page type "' . $type . '".');
+        }
+    }
 }
