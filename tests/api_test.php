@@ -2056,6 +2056,25 @@ final class api_test extends advanced_testcase {
     }
 
     /**
+     * clean_restored_notiftemplate() keeps every known body format and turns only an
+     * unknown one into FORMAT_HTML (2026-12-13: the FORMAT_* constants are strings, so the
+     * strict in_array() against an int never matched and every restored template became
+     * HTML, which would send a plain-text template's text unescaped).
+     */
+    public function test_clean_restored_notiftemplate_keeps_known_formats(): void {
+        foreach ([FORMAT_MOODLE, FORMAT_HTML, FORMAT_PLAIN, FORMAT_MARKDOWN] as $format) {
+            $data = api::clean_restored_notiftemplate((object) [
+                'notiftype'  => 'scheduled',
+                'subject'    => 'Subject',
+                'bodyformat' => $format,
+            ]);
+            $this->assertSame((int) $format, $data->bodyformat);
+        }
+        $unknown = api::clean_restored_notiftemplate((object) ['notiftype' => 'scheduled', 'bodyformat' => '99']);
+        $this->assertSame((int) FORMAT_HTML, $unknown->bodyformat);
+    }
+
+    /**
      * Room names, span-block labels and room-name overrides over the columns' 255
      * characters are refused by the api with invalid_parameter_exception, the same as
      * any other bad value, instead of failing in the database write; 255 characters,

@@ -434,9 +434,11 @@ class api {
             $subject = clean_param((string) $data->subject, PARAM_TEXT);
             $data->subject = \core_text::substr($subject, 0, self::MAX_TEXT_LENGTH);
         }
-        $formats = [FORMAT_MOODLE, FORMAT_HTML, FORMAT_PLAIN, FORMAT_MARKDOWN];
+        // The FORMAT_* constants are strings ('0', '1', ...), so they are cast before the strict
+        // comparison; without the cast no format matched and every template became HTML (2026-12-13).
+        $formats = array_map('intval', [FORMAT_MOODLE, FORMAT_HTML, FORMAT_PLAIN, FORMAT_MARKDOWN]);
         $format = $data->bodyformat ?? null;
-        $data->bodyformat = is_numeric($format) && in_array((int) $format, $formats, true) ? (int) $format : FORMAT_HTML;
+        $data->bodyformat = is_numeric($format) && in_array((int) $format, $formats, true) ? (int) $format : (int) FORMAT_HTML;
         return $data;
     }
 

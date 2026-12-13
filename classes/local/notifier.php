@@ -128,10 +128,12 @@ class notifier {
 
         $template = self::get_template($confschedulerid);
         $course = get_course((int) $confscheduler->course);
+        $cm = get_coursemodule_from_instance('confscheduler', $confschedulerid, (int) $course->id, false, MUST_EXIST);
+        $context = \context_module::instance((int) $cm->id);
 
         // Raw (filtered but unescaped) values: the plain-text subject and a
         // FORMAT_PLAIN body are escaped exactly once at their own output boundary
-        // (send() wraps a plain body in s()); a FORMAT_HTML body gets the whole
+        // (send() wraps a plain body in s()); any other (HTML) body gets the whole
         // context escaped in ONE place below -- so a future placeholder cannot be
         // added unescaped by accident, the previous per-value convention's exact
         // failure mode (FABLE.md review, 2026-07-09). $roomnames arrive raw from
@@ -159,14 +161,15 @@ class notifier {
                 'starttime' => userdate((int) $slot->starttime, '', $timezone),
                 'endtime'   => userdate((int) $slot->endtime, '', $timezone),
             ];
-            $bodycontext = $template['bodyformat'] === FORMAT_HTML ? array_map('s', $speakerraw) : $speakerraw;
+            $bodycontext = $template['bodyformat'] === (int) FORMAT_PLAIN ? $speakerraw : array_map('s', $speakerraw);
 
             self::send(
                 $touser,
                 self::render($template['subject'], $speakerraw),
                 self::render($template['body'], $bodycontext),
                 $template['bodyformat'],
-                (int) $confscheduler->course
+                (int) $confscheduler->course,
+                $context
             );
         }
 
@@ -185,12 +188,36 @@ class notifier {
      *        trimmed-down one -- message_send() needs it)
      * @param string $subject Already placeholder-rendered
      * @param string $body Already placeholder-rendered
-     * @param int $bodyformat FORMAT_HTML or FORMAT_PLAIN
+     * @param int $bodyformat The template's FORMAT_* value, as an int
      * @param int $courseid The course id, used to build the contexturl
+     * @param \context $context The activity's context, for format_text()
      * @return void
      */
-    private static function send(\stdClass $touser, string $subject, string $body, int $bodyformat, int $courseid): void {
-        $bodyhtml = $bodyformat === FORMAT_HTML ? $body : nl2br(s($body));
+    private static function send(
+        \stdClass $touser,
+        string $subject,
+        string $body,
+        int $bodyformat,
+        int $courseid,
+        \context $context
+    ): void {
+        // The FORMAT_* constants are STRINGS ('1' is FORMAT_HTML, lib/weblib.php), so they are
+        // compared as ints: a strict comparison with the bare constant was always false and every
+        // HTML template went out escaped, showing its <p> and <div> tags as text (2026-12-13).
+        // Only a plain-text template is escaped; FORMAT_MOODLE (the plain text-area editor's
+        // format) and FORMAT_MARKDOWN are converted to HTML like any other formatted text.
+        if ($bodyformat === (int) FORMAT_PLAIN) {
+            $bodyhtml = nl2br(s($body));
+        } else if ($bodyformat === (int) FORMAT_HTML) {
+            $bodyhtml = $body;
+        } else {
+            $bodyhtml = format_text($body, $bodyformat, [
+                'context' => $context,
+                'noclean' => true,
+                'filter' => false,
+                'para' => false,
+            ]);
+        }
 
         $message = new \core\message\message();
         $message->component = 'mod_confscheduler';

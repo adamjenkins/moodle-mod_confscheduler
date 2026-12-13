@@ -391,4 +391,105 @@ final class notifier_test extends advanced_testcase {
         $sent = api::send_pending_notifications((int) $confscheduler->id);
         $this->assertSame(0, $sent);
     }
+
+    /**
+     * Schedules one talk by a speaker whose name holds HTML-special characters, stores the
+     * given template (or none, for the default), sends, and returns the one message sent.
+     *
+     * @param string|null $body The template body, or null to use the default template
+     * @param int $format The template's body format
+     * @return \stdClass The message from the sink
+     */
+    private function send_with_template(?string $body, int $format): \stdClass {
+        global $DB;
+
+        [$confscheduler, $confprogram, $confsubmissions] = $this->create_fixture();
+        $speaker = $this->getDataGenerator()->create_user(['firstname' => 'Pat', 'lastname' => "D'Arcy & Sons"]);
+        $submissionid = $this->create_accepted_submission_with_speaker($confsubmissions, $confprogram, $speaker);
+        $roomid = api::add_room((int) $confscheduler->id, 'Main Hall');
+        api::add_slot(
+            (int) $confscheduler->id,
+            [$roomid],
+            strtotime('2026-09-01 10:00:00'),
+            strtotime('2026-09-01 10:30:00'),
+            $submissionid
+        );
+        if ($body !== null) {
+            $DB->insert_record('confscheduler_notiftemplate', (object) [
+                'confscheduler' => $confscheduler->id,
+                'notiftype'     => 'scheduled',
+                'subject'       => 'Update for [[fullname]]',
+                'body'          => $body,
+                'bodyformat'    => $format,
+                'timecreated'   => time(),
+                'timemodified'  => time(),
+            ]);
+        }
+
+        $sink = $this->redirectMessages();
+        api::send_pending_notifications((int) $confscheduler->id);
+        $messages = $sink->get_messages_by_component_and_type('mod_confscheduler', 'scheduleupdated');
+        $this->assertCount(1, $messages);
+        return reset($messages);
+    }
+
+    /**
+     * An HTML template is sent as HTML: its tags reach the email as tags, not as escaped
+     * text, and a placeholder value is escaped exactly once in the body and left raw in
+     * the plain-text subject (2026-12-13: the owner received an email showing literal
+     * <p> and <div> tags, because FORMAT_HTML is the string '1' and the int format never
+     * matched it with ===). The same test covers a second escaping bug: format_string()
+     * hands back "&" as "&amp;" even with 'escape' => false, so the body showed "&amp;".
+     */
+    public function test_html_template_is_sent_as_html(): void {
+        $this->resetAfterTest();
+
+        $message = $this->send_with_template('<p>Hello [[fullname]]</p><div>[[roomnames]]</div>', (int) FORMAT_HTML);
+
+        $this->assertStringContainsString('<p>Hello Pat D&#039;Arcy &amp; Sons</p>', $message->fullmessagehtml);
+        $this->assertStringContainsString('<div>Main Hall</div>', $message->fullmessagehtml);
+        $this->assertStringNotContainsString('&lt;p&gt;', $message->fullmessagehtml);
+        $this->assertStringNotContainsString('&amp;amp;', $message->fullmessagehtml);
+        $this->assertSame("Update for Pat D'Arcy & Sons", $message->subject);
+        $this->assertStringNotContainsString('<p>', $message->fullmessage);
+    }
+
+    /**
+     * The built-in default template, which is HTML, is sent as HTML too.
+     */
+    public function test_default_template_is_sent_as_html(): void {
+        $this->resetAfterTest();
+
+        $message = $this->send_with_template(null, (int) FORMAT_HTML);
+
+        $this->assertStringContainsString('<p>Hello Pat D&#039;Arcy &amp; Sons,</p>', $message->fullmessagehtml);
+        $this->assertStringNotContainsString('&lt;p&gt;', $message->fullmessagehtml);
+    }
+
+    /**
+     * A template saved from the plain text-area editor is in FORMAT_MOODLE, which is HTML
+     * too: its tags render and the placeholder values are escaped once.
+     */
+    public function test_moodle_format_template_is_sent_as_html(): void {
+        $this->resetAfterTest();
+
+        $message = $this->send_with_template('<p>Hello [[fullname]]</p>', (int) FORMAT_MOODLE);
+
+        $this->assertStringContainsString('<p>Hello Pat D&#039;Arcy &amp; Sons</p>', $message->fullmessagehtml);
+        $this->assertStringNotContainsString('&lt;p&gt;', $message->fullmessagehtml);
+    }
+
+    /**
+     * A plain-text template is still escaped: what looks like a tag stays visible text,
+     * and an ampersand in a value is escaped once, not twice.
+     */
+    public function test_plain_template_is_escaped(): void {
+        $this->resetAfterTest();
+
+        $message = $this->send_with_template('<p>Hello</p> [[fullname]]', (int) FORMAT_PLAIN);
+
+        $this->assertStringContainsString('&lt;p&gt;Hello&lt;/p&gt; Pat D&#039;Arcy &amp; Sons', $message->fullmessagehtml);
+        $this->assertStringNotContainsString('<p>Hello</p>', $message->fullmessagehtml);
+        $this->assertSame("Update for Pat D'Arcy & Sons", $message->subject);
+    }
 }
