@@ -1,5 +1,27 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- Schedule-change notification emails showed the template's HTML tags (`<p>`, `<div>`) as
+  text. Moodle's `FORMAT_*` constants are strings, so the notifier's strict comparison with the
+  template's integer body format never matched and every template, the default one included,
+  was escaped as plain text. Formats are now compared as integers: an HTML template is sent as
+  HTML, a plain-text template is still escaped, and a Moodle-format or Markdown template is
+  converted with `format_text()` in the activity's context. Placeholder values (speaker name,
+  talk title, course name, rooms, times) are escaped once for every format except plain text
+  (`classes/local/notifier.php`).
+- Restoring an activity now keeps its notification template's body format; the same string/integer
+  comparison in `api::clean_restored_notiftemplate()` marked every restored template as HTML
+  (`classes/api.php`).
+
+### Tests
+- `tests/local/notifier_test.php`: an HTML, the default, a Moodle-format and a plain-text
+  template, each sent and checked for rendered or escaped tags. The first three failed on the
+  unfixed code.
+- `tests/api_test.php`: `test_clean_restored_notiftemplate_keeps_known_formats`, which failed on
+  the unfixed code.
+
 ## [0.4.7] - 2026-12-06
 
 ### Changed
