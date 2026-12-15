@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.4.8] - 2026-12-16
 
 ### Fixed
 - Schedule-change notification emails showed the template's HTML tags (`<p>`, `<div>`) as
@@ -8,9 +8,16 @@
   template's integer body format never matched and every template, the default one included,
   was escaped as plain text. Formats are now compared as integers: an HTML template is sent as
   HTML, a plain-text template is still escaped, and a Moodle-format or Markdown template is
-  converted with `format_text()` in the activity's context. Placeholder values (speaker name,
-  talk title, course name, rooms, times) are escaped once for every format except plain text
-  (`classes/local/notifier.php`).
+  converted with `format_text()` in the activity's context and cleaned. Placeholder values
+  (speaker name, talk title, course name, rooms, times) are escaped once for every format except
+  plain text (`classes/local/notifier.php`).
+- A Markdown or Moodle-format template is cleaned after its conversion to HTML. Escaping leaves
+  Markdown syntax alone, so a talk title written as a Markdown link to `javascript:` became a live
+  link in the message sent to every speaker on the talk. Found by the 0.4.8 release preflight
+  (check 2a) before any release carried it (`classes/local/notifier.php`).
+- The pending-notifications list heads its last column "Last changed"; it said "Day" over cells
+  that hold the date and time of the change (`pending_notifications.php`, new string
+  `lastchanged`).
 - Restoring an activity now keeps its notification template's body format; the same string/integer
   comparison in `api::clean_restored_notiftemplate()` marked every restored template as HTML
   (`classes/api.php`).
@@ -18,7 +25,8 @@
 ### Tests
 - `tests/local/notifier_test.php`: an HTML, the default, a Moodle-format and a plain-text
   template, each sent and checked for rendered or escaped tags. The first three failed on the
-  unfixed code.
+  unfixed code. `test_markdown_template_is_cleaned` sends a Markdown template with a
+  `javascript:` link in the talk title; it failed on the uncleaned code.
 - `tests/api_test.php`: `test_clean_restored_notiftemplate_keeps_known_formats`, which failed on
   the unfixed code.
 
