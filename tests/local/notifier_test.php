@@ -398,14 +398,18 @@ final class notifier_test extends advanced_testcase {
      *
      * @param string|null $body The template body, or null to use the default template
      * @param int $format The template's body format
+     * @param string|null $title The talk title, or null to keep the helper's
      * @return \stdClass The message from the sink
      */
-    private function send_with_template(?string $body, int $format): \stdClass {
+    private function send_with_template(?string $body, int $format, ?string $title = null): \stdClass {
         global $DB;
 
         [$confscheduler, $confprogram, $confsubmissions] = $this->create_fixture();
         $speaker = $this->getDataGenerator()->create_user(['firstname' => 'Pat', 'lastname' => "D'Arcy & Sons"]);
         $submissionid = $this->create_accepted_submission_with_speaker($confsubmissions, $confprogram, $speaker);
+        if ($title !== null) {
+            $DB->set_field('confsubmissions_submission', 'title', $title, ['id' => $submissionid]);
+        }
         $roomid = api::add_room((int) $confscheduler->id, 'Main Hall');
         api::add_slot(
             (int) $confscheduler->id,
@@ -491,5 +495,24 @@ final class notifier_test extends advanced_testcase {
         $this->assertStringContainsString('&lt;p&gt;Hello&lt;/p&gt; Pat D&#039;Arcy &amp; Sons', $message->fullmessagehtml);
         $this->assertStringNotContainsString('<p>Hello</p>', $message->fullmessagehtml);
         $this->assertSame("Update for Pat D'Arcy & Sons", $message->subject);
+    }
+
+    /**
+     * A Markdown template is converted to HTML and then cleaned. The talk title is written
+     * by the speaker, and s() leaves Markdown link syntax alone, so without cleaning a
+     * title like "[x](javascript:...)" became a live javascript: link in the message
+     * sent to every speaker on the talk (2026-12-16 preflight, 2a).
+     */
+    public function test_markdown_template_is_cleaned(): void {
+        $this->resetAfterTest();
+
+        $message = $this->send_with_template(
+            "Your talk: [[submissiontitle]]\n\n**[[fullname]]**",
+            (int) FORMAT_MARKDOWN,
+            '[Open the slides](javascript:alert(1))'
+        );
+
+        $this->assertStringContainsString('<strong>', $message->fullmessagehtml);
+        $this->assertStringNotContainsString('javascript:', $message->fullmessagehtml);
     }
 }

@@ -206,6 +206,10 @@ class notifier {
         // HTML template went out escaped, showing its <p> and <div> tags as text (2026-12-13).
         // Only a plain-text template is escaped; FORMAT_MOODLE (the plain text-area editor's
         // format) and FORMAT_MARKDOWN are converted to HTML like any other formatted text.
+        // They are cleaned after the conversion: s() leaves Markdown syntax alone, so a talk title
+        // such as "[x](javascript:...)", written by a speaker, would otherwise become a live link
+        // (2026-12-16 preflight, 2a). An HTML body's only raw markup is the template author's
+        // (mod/confscheduler:managenotifications, RISK_XSS); its placeholder values are escaped.
         if ($bodyformat === (int) FORMAT_PLAIN) {
             $bodyhtml = nl2br(s($body));
         } else if ($bodyformat === (int) FORMAT_HTML) {
@@ -213,7 +217,6 @@ class notifier {
         } else {
             $bodyhtml = format_text($body, $bodyformat, [
                 'context' => $context,
-                'noclean' => true,
                 'filter' => false,
                 'para' => false,
             ]);
