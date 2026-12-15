@@ -81,7 +81,7 @@ $table->define_headers([
     get_string('title', 'mod_confsubmissions'),
     get_string('timeandroom', 'mod_confprogram'),
     get_string('recipients', 'mod_confscheduler'),
-    get_string('day', 'mod_confscheduler'),
+    get_string('lastchanged', 'mod_confscheduler'),
     html_writer::span(get_string('actions'), 'visually-hidden'),
 ]);
 $table->define_baseurl($pageurl);

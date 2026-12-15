@@ -125,6 +125,7 @@ $string['gapminutes'] = 'SnapGap minimum gap (minutes)';
 $string['gapminutes_help'] = 'The minimum gap, in minutes, enforced between presentations scheduled in the same room while dragging in the schedule grid. 0 means no minimum gap is enforced.';
 $string['hour'] = 'Hour';
 $string['iscontainer'] = 'Container (allow nested presentations)';
+$string['lastchanged'] = 'Last changed';
 $string['managenotifications'] = 'Manage notifications';
 $string['messageprovider:scheduleupdated'] = 'The scheduling information for a presentation you are a speaker on has changed';
 $string['minute'] = 'Minute';
