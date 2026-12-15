@@ -472,14 +472,16 @@ final class notifier_test extends advanced_testcase {
 
     /**
      * A template saved from the plain text-area editor is in FORMAT_MOODLE, which is HTML
-     * too: its tags render and the placeholder values are escaped once.
+     * too: its tags render and the placeholder values are escaped once. The body is cleaned,
+     * and HTMLPurifier writes the escaped apostrophe back as a plain one.
      */
     public function test_moodle_format_template_is_sent_as_html(): void {
         $this->resetAfterTest();
 
         $message = $this->send_with_template('<p>Hello [[fullname]]</p>', (int) FORMAT_MOODLE);
 
-        $this->assertStringContainsString('<p>Hello Pat D&#039;Arcy &amp; Sons</p>', $message->fullmessagehtml);
+        $this->assertStringContainsString("<p>Hello Pat D'Arcy &amp; Sons</p>", $message->fullmessagehtml);
+        $this->assertStringNotContainsString('&amp;amp;', $message->fullmessagehtml);
         $this->assertStringNotContainsString('&lt;p&gt;', $message->fullmessagehtml);
     }
 
